@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>beachfrontnorth — Medicines Cloze Drag</title>
+  <style>
+    /* Storm-ish classroom style: clean, printable, big text, Century Gothic */
+    :root{
+      --paper:#ffffff;
+      --ink:#111111;
+      --muted:#4a4a4a;
+      --line:#111111;
+      --soft:#f3f3f3;
+      --bank:#f7f7f7;
+      --good:#1f7a1f;
+      --bad:#b00020;
+      --warn:#b36b00;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Century Gothic", CenturyGothic, "AppleGothic", Arial, sans-serif;
+      background: #e9eef7;
+      color: var(--ink);
+    }
+    .page{
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 18px 14px 40px;
+    }
+    .header{
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 14px 14px 10px;
+      box-shadow: 0 10px 18px rgba(0,0,0,.08);
+    }
+    .titleRow{
+      display:flex;
+      align-items:flex-end;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    h1{
+      margin:0;
+      font-size: 26px;
+      letter-spacing: .2px;
+    }
+    .subtitle{
+      margin:6px 0 0;
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .topInputs{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    @media (max-width:780px){
+      .topInputs{grid-template-columns:1fr}
+    }
+    .field{
+      background: var(--soft);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    label{
+      display:block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    input[type="text"], input[type="date"]{
+      width:100%;
+      font-family: "Century Gothic", Arial, sans-serif;
+      font-size: 18px;
+      padding: 10px 10px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .bankWrap{
+      margin-top: 12px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 10px 18px rgba(0,0,0,.08);
+    }
+    .bankHeader{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-bottom: 8px;
+    }
+    .bankHeader .bankTitle{
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .bankHeader .bankTip{
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .bank{
+      display:flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      padding: 12px;
+      background: var(--bank);
+      border: 2px dashed var(--line);
+      border-radius: 14px;
+      min-height: 64px;
+    }
+    .bank.drop-hover{outline: 3px solid #2b6cff; outline-offset: 2px;}
+
+    .tile{
+      user-select:none;
+      cursor: grab;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: .2px;
+      box-shadow: 0 6px 10px rgba(0,0,0,.10);
+      text-transform: none;
+    }
+    .tile:active{cursor:grabbing}
+    .tile.dragging{opacity:.65}
+
+    .storyWrap{
+      margin-top: 12px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 10px 18px rgba(0,0,0,.08);
+    }
+    .storyTitle{
+      font-size: 18px;
+      font-weight: 900;
+      margin: 0 0 8px;
+    }
+    .story{
+      font-size: 22px;
+      line-height: 1.6;
+    }
+
+    .blank{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      vertical-align: middle;
+      min-width: 170px;
+      height: 46px;
+      margin: 0 4px;
+      border: 3px solid var(--line);
+      border-radius: 12px;
+      background: #fffef2;
+      position: relative;
+      padding: 2px 8px;
+    }
+    .blank.drop-hover{outline: 3px solid #2b6cff; outline-offset: 2px;}
+    .blank .tile{
+      font-size: 18px;
+      padding: 8px 12px;
+      box-shadow: none;
+    }
+    .blankIdx{
+      position:absolute;
+      top:-10px;
+      left:10px;
+      background: var(--paper);
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+
+    .statusRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      margin-top: 10px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .pill{
+      border: 2px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-weight: 900;
+      background: var(--soft);
+      font-size: 14px;
+    }
+    .pill.good{color: var(--good);}
+    .pill.bad{color: var(--bad);}
+    .pill.warn{color: var(--warn);}
+
+    .btnRow{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:flex-end;
+    }
+    button{
+      font-family: "Century Gothic", Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 900;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid var(--line);
+      background: var(--paper);
+      cursor: pointer;
+      box-shadow: 0 6px 10px rgba(0,0,0,.10);
+    }
+    button.primary{
+      background: #dff7e6;
+    }
+    button.secondary{
+      background: var(--soft);
+    }
+
+    .tiny{
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <div class="titleRow">
+        <h1>💊 Medicines Cloze — Drag the Missing Words</h1>
+      </div>
+      <p class="subtitle">
+        Drag words from the Word Bank into the story to make it make sense. You can change your mind anytime.
+        Drag a word back to the bank to remove it.
+      </p>
+
+      <form name="beachfrontnorth" method="POST" data-netlify="true">
+        <input type="hidden" name="form-name" value="beachfrontnorth" />
+
+        <div class="topInputs">
+          <div class="field">
+            <label for="studentId">Student ID</label>
+            <input id="studentId" name="student_id" type="text" placeholder="e.g., 7097" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="theDate">Date</label>
+            <input id="theDate" name="date" type="date" />
+          </div>
+        </div>
+
+        <div class="bankWrap">
+          <div class="bankHeader">
+            <div class="bankTitle">🧺 Word Bank</div>
+            <div class="bankTip">Drag back here to clear a blank.</div>
+          </div>
+          <div id="bank" class="bank" aria-label="Word Bank"></div>
+        </div>
+
+        <div class="storyWrap">
+          <div class="storyTitle">📖 Story</div>
+          <div id="story" class="story" aria-label="Cloze story"></div>
+
+          <div class="statusRow">
+            <div>
+              <span class="pill" id="scorePill">Score: —</span>
+              <span class="pill good" id="correctPill">Correct: 0</span>
+              <span class="pill bad" id="incorrectPill">Incorrect: 0</span>
+              <span class="pill warn" id="blankPill">Blank: 0</span>
+            </div>
+            <div class="btnRow">
+              <button type="button" class="secondary" id="clearBtn">Clear Answers</button>
+              <button type="submit" class="primary">Submit ✅</button>
+            </div>
+          </div>
+
+          <div class="tiny">
+            Incomplete submissions allowed. Blanks ignored. Score = correct / (correct + incorrect). Each blank has its own CSV columns.
+          </div>
+        </div>
+
+        <!-- Hidden per-blank assessment fields -->
+        <div id="hiddenFields"></div>
+
+        <!-- Totals -->
+        <input type="hidden" name="total_correct" id="total_correct" value="" />
+        <input type="hidden" name="total_incorrect" id="total_incorrect" value="" />
+        <input type="hidden" name="score_percent" id="score_percent" value="" />
+      </form>
+    </div>
+  </div>
+
+<script>
+(() => {
+  // ====== SOURCE TEXT (provided) with 5 substantial words removed ======
+  // Removed words (correct answers): medicines, prescription, doctor, safely, directions
+  // Word bank includes those 5 words.
+  const BANK_WORDS = ["medicines","prescription","doctor","safely","directions"];
+
+  // Story pieces: text segments with blanks inserted between.
+  const BLANKS = [
+    { id: 1, correct: "medicines" },
+    { id: 2, correct: "prescription" },
+    { id: 3, correct: "doctor" },
+    { id: 4, correct: "safely" },
+    { id: 5, correct: "directions" }
+  ];
+
+  const STORY_SEGMENTS = [
+    "_____ help people feel better when they are sick or hurt. Some medicines are called _____ medicines. These are given by a _____ and must be taken only by the person whose name is on the bottle. Other medicines are non-prescription medicines, like cough syrup or pain relievers, and can be bought at a store. Even these medicines must be taken _____ and with help from a trusted adult. Medicines are not candy, and taking the wrong medicine can be dangerous. Always ask an adult before using any medicine and follow the _____ carefully."
+  ];
+
+  const STORAGE_KEY = "beachfrontnorth_medicines_cloze_v2_stormstyle";
+
+  const bankEl = document.getElementById("bank");
+  const storyEl = document.getElementById("story");
+  const hiddenEl = document.getElementById("hiddenFields");
+  const studentIdEl = document.getElementById("studentId");
+  const dateEl = document.getElementById("theDate");
+  const clearBtn = document.getElementById("clearBtn");
+
+  const scorePill = document.getElementById("scorePill");
+  const correctPill = document.getElementById("correctPill");
+  const incorrectPill = document.getElementById("incorrectPill");
+  const blankPill = document.getElementById("blankPill");
+
+  let dragCtx = null;
+  const uid = () => Math.random().toString(16).slice(2) + Date.now().toString(16);
+
+  function makeTile(word, {template=false, tileId=null} = {}) {
+    const div = document.createElement("span");
+    div.className = "tile";
+    div.textContent = word;
+    div.draggable = true;
+    div.dataset.word = word;
+    div.dataset.template = template ? "1" : "0";
+    div.dataset.tileId = tileId || ("t_" + uid());
+
+    div.addEventListener("dragstart", (e) => {
+      div.classList.add("dragging");
+      const isTemplate = div.dataset.template === "1";
+      const parent = div.parentElement;
+      const fromBlank = parent && parent.classList.contains("blank");
+      dragCtx = {
+        tileId: div.dataset.tileId,
+        fromType: isTemplate ? "bankTemplate" : (fromBlank ? "blank" : "other"),
+        fromBlankId: fromBlank ? parent.dataset.blankId : null
+      };
+      e.dataTransfer.setData("text/plain", JSON.stringify({
+        word: div.dataset.word,
+        tileId: div.dataset.tileId,
+        template: isTemplate
+      }));
+      e.dataTransfer.effectAllowed = "move";
+    });
+
+    div.addEventListener("dragend", () => {
+      div.classList.remove("dragging");
+      dragCtx = null;
+      document.querySelectorAll(".drop-hover").forEach(el => el.classList.remove("drop-hover"));
+    });
+
+    return div;
+  }
+
+  function wireDropTarget(el, onDrop) {
+    el.addEventListener("dragover", (e) => { e.preventDefault(); el.classList.add("drop-hover"); });
+    el.addEventListener("dragleave", () => el.classList.remove("drop-hover"));
+    el.addEventListener("drop", (e) => { el.classList.remove("drop-hover"); onDrop(e); });
+  }
+
+  function getBlank(blankId) {
+    return document.querySelector(`.blank[data-blank-id="${blankId}"]`);
+  }
+
+  function currentSelection(blankId) {
+    const b = getBlank(blankId);
+    const tile = b ? b.querySelector(".tile") : null;
+    return tile ? tile.dataset.word : "";
+  }
+
+  function clearBlank(blankId) {
+    const b = getBlank(blankId);
+    if (b) {
+      const existing = b.querySelector(".tile");
+      if (existing) b.removeChild(existing);
+    }
+  }
+
+  function handleDropOnBlank(e, blankId) {
+    e.preventDefault();
+    const payloadStr = e.dataTransfer.getData("text/plain");
+    if (!payloadStr) return;
+    let payload = {};
+    try { payload = JSON.parse(payloadStr); } catch { return; }
+    if (!payload.word) return;
+
+    const b = getBlank(blankId);
+    const existing = b.querySelector(".tile");
+
+    let incoming;
+    if (payload.template) {
+      incoming = makeTile(payload.word, {template:false});
+    } else {
+      incoming = document.querySelector(`.tile[data-tile-id="${payload.tileId}"]`);
+      if (!incoming) incoming = makeTile(payload.word, {template:false});
+      incoming.dataset.template = "0";
+    }
+
+    // If blank already has a tile:
+    if (existing) {
+      if (dragCtx && dragCtx.fromType === "blank") {
+        const fromId = dragCtx.fromBlankId;
+        if (fromId && fromId !== String(blankId)) {
+          const fromB = getBlank(fromId);
+          // swap existing into source blank
+          fromB.querySelectorAll(".tile").forEach(t => fromB.removeChild(t));
+          fromB.appendChild(existing);
+        }
+      } else {
+        // send existing back to bank area (not template bank, but it's okay)
+        bankEl.appendChild(existing);
+      }
+    }
+
+    // place incoming
+    if (incoming.parentElement) incoming.parentElement.removeChild(incoming);
+    // remove placeholder tile if any (we don't use placeholders)
+    b.querySelectorAll(".tile").forEach(t => b.removeChild(t));
+    b.appendChild(incoming);
+
+    updateAll();
+    saveState();
+  }
+
+  function handleDropOnBank(e) {
+    e.preventDefault();
+    const payloadStr = e.dataTransfer.getData("text/plain");
+    if (!payloadStr) return;
+    let payload = {};
+    try { payload = JSON.parse(payloadStr); } catch { return; }
+    if (!payload.word) return;
+
+    // If dragged from a blank: remove it (drag-back-out)
+    if (dragCtx && dragCtx.fromType === "blank") {
+      const tile = document.querySelector(`.tile[data-tile-id="${payload.tileId}"]`);
+      if (tile && tile.parentElement && tile.parentElement.classList.contains("blank")) {
+        tile.parentElement.removeChild(tile);
+      }
+    }
+
+    updateAll();
+    saveState();
+  }
+
+  function buildBank() {
+    bankEl.innerHTML = "";
+    BANK_WORDS.forEach(w => bankEl.appendChild(makeTile(w, {template:true, tileId:"tpl_"+w})));
+    wireDropTarget(bankEl, handleDropOnBank);
+  }
+
+  function buildStory() {
+    // Build story from a single string with 5 "_____" markers.
+    // We'll replace each marker with a drop blank.
+    const storyText = STORY_SEGMENTS[0];
+    const parts = storyText.split("_____");
+    storyEl.innerHTML = "";
+
+    hiddenEl.innerHTML = "";
+
+    for (let i = 0; i < parts.length; i++) {
+      storyEl.appendChild(document.createTextNode(parts[i]));
+
+      if (i < BLANKS.length) {
+        const b = document.createElement("span");
+        b.className = "blank";
+        b.dataset.blankId = String(BLANKS[i].id);
+        b.innerHTML = `<span class="blankIdx">${BLANKS[i].id}</span>`;
+        storyEl.appendChild(b);
+        wireDropTarget(b, (e) => handleDropOnBlank(e, BLANKS[i].id));
+
+        // Hidden fields per blank
+        hiddenEl.insertAdjacentHTML("beforeend", `
+          <input type="hidden" name="blank${BLANKS[i].id}_selection" id="blank${BLANKS[i].id}_selection" value="" />
+          <input type="hidden" name="blank${BLANKS[i].id}_correct" id="blank${BLANKS[i].id}_correct" value="${escapeAttr(BLANKS[i].correct)}" />
+          <input type="hidden" name="blank${BLANKS[i].id}_result" id="blank${BLANKS[i].id}_result" value="" />
+        `);
+      }
+    }
+  }
+
+  function escapeAttr(s){
+    return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  }
+
+  function updateAll() {
+    let correct = 0, incorrect = 0, blank = 0;
+
+    BLANKS.forEach(b => {
+      const sel = currentSelection(b.id);
+      document.getElementById(`blank${b.id}_selection`).value = sel;
+
+      if (!sel) {
+        blank++;
+        document.getElementById(`blank${b.id}_result`).value = "";
+      } else if (sel === b.correct) {
+        correct++;
+        document.getElementById(`blank${b.id}_result`).value = "correct";
+      } else {
+        incorrect++;
+        document.getElementById(`blank${b.id}_result`).value = "incorrect";
+      }
+    });
+
+    const denom = correct + incorrect; // blanks ignored
+    const pct = denom === 0 ? "" : String(Math.round((correct/denom)*100));
+
+    document.getElementById("total_correct").value = String(correct);
+    document.getElementById("total_incorrect").value = String(incorrect);
+    document.getElementById("score_percent").value = pct;
+
+    scorePill.textContent = denom === 0 ? "Score: —" : `Score: ${pct}%`;
+    correctPill.textContent = `Correct: ${correct}`;
+    incorrectPill.textContent = `Incorrect: ${incorrect}`;
+    blankPill.textContent = `Blank: ${blank}`;
+  }
+
+  // localStorage autosave
+  function getState() {
+    const answers = {};
+    BLANKS.forEach(b => answers[b.id] = currentSelection(b.id));
+    return {
+      student_id: studentIdEl.value || "",
+      date: document.getElementById("theDate").value || "",
+      answers
+    };
+  }
+
+  function applyState(state) {
+    if (!state) return;
+    if (typeof state.student_id === "string") studentIdEl.value = state.student_id;
+    if (typeof state.date === "string") document.getElementById("theDate").value = state.date;
+
+    if (state.answers && typeof state.answers === "object") {
+      Object.keys(state.answers).forEach(k => {
+        const blankId = Number(k);
+        const val = state.answers[k];
+        if (!val) return;
+        const b = getBlank(blankId);
+        if (!b) return;
+        // clear then place
+        b.querySelectorAll(".tile").forEach(t => b.removeChild(t));
+        b.appendChild(makeTile(val, {template:false}));
+      });
+    }
+    updateAll();
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(getState())); } catch {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch { return null; }
+  }
+
+  function clearAnswersOnly() {
+    BLANKS.forEach(b => clearBlank(b.id));
+    updateAll();
+    saveState();
+  }
+
+  studentIdEl.addEventListener("input", saveState);
+  dateEl.addEventListener("change", saveState);
+  clearBtn.addEventListener("click", clearAnswersOnly);
+
+  // init
+  buildBank();
+  buildStory();
+  const saved = loadState();
+  if (saved) applyState(saved);
+  updateAll();
+})();
+</script>
+</body>
+</html>
